@@ -32,7 +32,15 @@ Max length: 32 characters";
 // All packages and their dependencies MUST exist in the offline repository
 // located at /usr/lib/fluffinstall/packages/ (as defined in /etc/pacman.d/fluffinstall.conf).
 // If any package or dependency is missing, pacstrap WILL fail.
+#[cfg(target_arch = "x86_64")]
 const PACKAGE_LIST: &str = "base archlinux-keyring flufflinuxsrv-filesystem linux-lts linux-firmware linux-firmware-marvell intel-media-driver linux-firmware-bnx2x amd-ucode intel-ucode arch-install-scripts b43-fwcutter cryptsetup ddrescue diffutils dmidecode dmraid dosfstools e2fsprogs edk2-shell efibootmgr grub ethtool exfatprogs fatresize fsarchiver gpart gptfdisk hdparm less libusb-compat lsscsi lvm2 man-db man-pages mdadm memtest86+-efi mkinitcpio modemmanager mtools nano nfs-utils nmap ntfs-3g nvme-cli open-iscsi openssh partclone parted networkmanager networkmanager-openvpn pv rp-pppoe rsync sdparm sg3_utils smartmontools squashfs-tools sudo systemd-resolvconf tcpdump testdisk tmux tpm2-tools tpm2-tss udftools usb_modeswitch usbutils vim wireless-regdb wpa_supplicant wvdial xfsprogs zsh grml-zsh-config-flufflinux fastfetch htop btop traceroute iperf iftop pacman-contrib flufflinux-hooks bind wget cronie unzip zip bc jq lsof tree ttf-liberation ttf-dejavu ttf-droid ttf-hack thermald base-devel edk2-ovmf git ufw screen";
+#[cfg(target_arch = "aarch64")]
+const PACKAGE_LIST: &str = include_str!("packages.fluffinstall.aarch64");
+
+#[cfg(target_arch = "x86_64")]
+const GRUB_TARGET: &str = "--target=x86_64-efi";
+#[cfg(target_arch = "aarch64")]
+const GRUB_TARGET: &str = "--target=arm64-efi";
 
 const SIGINT: i32 = 2;
 const SIGQUIT: i32 = 3;
@@ -763,6 +771,12 @@ fn main() {
     run_command("cp", &["/etc/nanorc","/mnt/etc/"]);
     run_command("cp", &["/etc/pacman.conf","/mnt/etc/"]);
     run_command("cp", &["/etc/pacman.d/mirrorlist","/mnt/etc/pacman.d/mirrorlist"]);
+    #[cfg(target_arch = "aarch64")]
+    {
+        run_command("cp", &["/etc/pacman.d/arch-mirrorlist","/mnt/etc/pacman.d/arch-mirrorlist"]);
+        run_command("cp", &["/etc/pacman.d/fluffnet-mirrorlist","/mnt/etc/pacman.d/fluffnet-mirrorlist"]);
+        run_command("arch-chroot", &["/mnt", "pacman-key", "--populate", "archlinuxarm", "flufflinux"]);
+    }
     run_command("cp", &["/etc/locale.conf","/mnt/etc/"]);
     run_command("ln", &["-sf","/usr/share/zoneinfo/UTC","/mnt/etc/localtime"]); // temporary until timezone setup is added
 
@@ -780,7 +794,7 @@ fn main() {
         &[
             "/mnt",
             "grub-install",
-            "--target=x86_64-efi",
+            GRUB_TARGET,
             "--efi-directory=/boot",
             "--removable",
             "--boot-directory=/boot",
@@ -849,6 +863,7 @@ fn main() {
     run_command("arch-chroot",&["/mnt","systemctl","enable","NetworkManager"]);
     run_command("arch-chroot",&["/mnt","ln","-sf","/run/NetworkManager/resolv.conf","/etc/resolv.conf"]);
     run_command("arch-chroot",&["/mnt","systemctl","enable","fstrim.timer"]);
+    #[cfg(target_arch = "x86_64")]
     run_command("arch-chroot",&["/mnt","systemctl","enable","thermald.service"]);
     run_command("arch-chroot",&["/mnt","systemctl","enable","sshd"]);
     run_command("arch-chroot",&["/mnt","systemctl","enable","systemd-timesyncd"]);

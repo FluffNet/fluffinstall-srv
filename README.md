@@ -20,6 +20,14 @@ To build the installer:
 
 This will compile `fluffinstall-srv.rs` into an executable named **`fluffinstall-srv`**.
 
+To cross-build from x86_64 GNU/Linux, install the Rust
+`aarch64-unknown-linux-gnu` target and `aarch64-linux-gnu-gcc`, then run
+`./build.sh aarch64`. The ARM64 installer uses
+`packages.fluffinstall.aarch64`, expects the corresponding offline cache and
+Arch Linux ARM mirrors in the live image, and installs GRUB for ARM64 UEFI.
+The live profile's GRUB menu generator must recognize the kernel at
+`/boot/Image` and its initramfs at `/boot/initramfs-linux.img`.
+
 Use inside the Fluff Linux Server live session.
 
 ---
