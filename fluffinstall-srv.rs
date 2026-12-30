@@ -2,7 +2,9 @@ use std::fs::File;
 use std::io::{self, Read, Write};
 use std::process::{Command, Stdio};
 
-const VERSION: &str = "0.9";
+const VERSION: &str = "0.91";
+// Some firmware hides the EFI directory if the FAT label is also EFI.
+const BOOT_LABEL: &str = "FL-BOOT";
 
 const BOLD_RED: &str = "\x1b[1;31m";
 const BOLD_GREEN: &str = "\x1b[1;32m";
@@ -720,7 +722,7 @@ fn main() {
     run_command("parted", &["--script", &target_disk, "mklabel", "gpt"]);
     run_command("parted", &["--script", &target_disk, "mkpart", "primary", "fat32", "1MiB", "1GiB"]);
     run_command("parted", &["--script", &target_disk, "set", "1", "esp", "on"]);
-    run_command("parted", &["--script", &target_disk, "name", "1", "EFI"]);
+    run_command("parted", &["--script", &target_disk, "name", "1", BOOT_LABEL]);
     run_command("parted", &["--script", &target_disk, "mkpart", "primary", "linux-swap", "1GiB", "5GiB"]);
     run_command("parted", &["--script", &target_disk, "name", "2", "SWAP"]);
     run_command("parted", &["--script", &target_disk, "mkpart", "primary", "ext4", "5GiB", "100%"]);
@@ -740,7 +742,7 @@ fn main() {
     run_command("wipefs", &["-a", &swap_part]);
     run_command("wipefs", &["-a", &root_part]);
 
-    run_command("mkfs.fat", &["-F32", "-n", "EFI", &boot_part]);
+    run_command("mkfs.fat", &["-F32", "-n", BOOT_LABEL, &boot_part]);
     run_command("mkswap", &["-L", "SWAP", &swap_part]);
     run_command("mkfs.ext4", &["-F", "-L", "FLS", &root_part]);
 
